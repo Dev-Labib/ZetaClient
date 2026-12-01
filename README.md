@@ -1,89 +1,133 @@
 <div align="center">
 
-# 🌌 ZetaClient
+<h1>ZetaClient</h1>
 
-### A utility client for Minecraft Bedrock on Android
+<p><b>A high-performance MITM utility client for Minecraft: Bedrock Edition on Android</b></p>
 
-*Built on a phone. Made for your own server.*
-
-![Platform](https://img.shields.io/badge/platform-Android-7c3aed?style=for-the-badge&logo=android&logoColor=white)
-![Language](https://img.shields.io/badge/Kotlin-Jetpack%20Compose-00e5ff?style=for-the-badge&logo=kotlin&logoColor=white)
-![License](https://img.shields.io/badge/license-GPLv3-ff2d95?style=for-the-badge)
-![Build](https://img.shields.io/badge/build-GitHub%20Actions-1f2937?style=for-the-badge&logo=githubactions&logoColor=white)
+<p>
+  <img src="https://img.shields.io/badge/Platform-Android%209%2B-7c3aed?style=flat-square&logo=android&logoColor=white" alt="Platform">
+  <img src="https://img.shields.io/badge/Language-Kotlin-00e5ff?style=flat-square&logo=kotlin&logoColor=white" alt="Kotlin">
+  <img src="https://img.shields.io/badge/UI-Jetpack%20Compose-4285F4?style=flat-square&logo=jetpackcompose&logoColor=white" alt="Jetpack Compose">
+  <img src="https://img.shields.io/badge/Protocol-CloudburstMC-ff2d95?style=flat-square" alt="Protocol">
+  <img src="https://img.shields.io/badge/License-GPLv3-1f2937?style=flat-square" alt="License">
+</p>
 
 </div>
 
 ---
 
-## ✨ Overview
+## Overview
 
-**ZetaClient** is an open-source utility client for **Minecraft Bedrock Edition** on Android. It works as a **man-in-the-middle (MITM) relay**: it sits between the game and the server and works with packets, so your Minecraft installation stays untouched. No root needed.
+**ZetaClient** is an open-source utility client for **Minecraft: Bedrock Edition**, engineered for Android. It runs as a **man-in-the-middle (MITM) relay** between the game and the remote server, giving it direct, low-level control over the Bedrock network protocol without touching the game itself.
 
-The goal is simple: a powerful, good-looking client you can build, edit, and ship **entirely from a phone**.
+Because it operates purely at the network layer, **no game files are patched, no code is injected into the game process, and no root access is required.**
 
 ---
 
-## 🧩 Modules
+## Architecture
 
-| Category | Modules |
+ZetaClient places a relay session between the Minecraft client and the destination server. Every packet passes through a composed handler pipeline before it is forwarded.
+
+```mermaid
+flowchart LR
+    A[Minecraft Client] <-->|Bedrock / RakNet| B[ZetaClient Relay]
+    B <-->|Bedrock / RakNet| C[Remote Server]
+    B --- D[Packet Pipeline]
+    D --- E[Module Engine]
+    D --- F[Game State]
+    E --- G[Compose Overlay UI]
+```
+
+| Layer | Responsibility |
 |---|---|
-| ⚔️ **Combat** | KillAura (with TP Aura), **InfiniteAura**, TriggerBot, Hitbox, HitAndRun, CrystalSmash, AntiCrystal, AntiKnockback |
-| 🏃 **Motion** | Fly, MotionFly, NoClip, Speed, Bhop, Sprint, HighJump, JetPack, AirJump, AutoWalk, AntiAFK |
-| 👁️ **Visual** | Zoom, FreeCamera, NoHurtCamera, TimeShift, WeatherController, WorldState, SpeedDisplay, PositionDisplay, NetworkInfo |
-| 🧪 **Effects** | Night Vision, Haste, Regeneration, Strength, Resistance, Invisibility, and many more |
-| ✨ **Particles** | Explosion, Heart, Bubble, Dust, Fizz, and more |
-| 🛠️ **Misc** | CommandHandler, Desync, FakeDeath, FakeXP, NoChat, PositionLogger |
-
-Every module has its own settings (range, CPS, speed, and so on) that you can change live from the in-game overlay.
+| **Relay** | Terminates the client connection, authenticates upstream, and forwards traffic in both directions |
+| **Packet Pipeline** | Decodes packets and passes them through ordered handlers, each able to read, modify, inject, or cancel them |
+| **Game State** | Tracks the local player, entities, inventory, and world data in real time from the packet stream |
+| **Module Engine** | Self-contained feature units with their own typed settings and lifecycle hooks |
+| **Overlay UI** | A Jetpack Compose interface rendered as a floating window above the game |
 
 ---
 
-## 🆕 What's New in ZetaClient
+## Technical Highlights
 
-- ⚡ **InfiniteAura**: a long-range aura that hops toward a target in small, adjustable steps
-- 🎨 **Custom GUI theme** with a dark neon look *(work in progress)*
-- ☁️ **One-tap cloud builds** with GitHub Actions, so you don't need a PC or Android Studio
-
----
-
-## 📱 Build From Your Phone
-
-You don't need a computer. GitHub compiles the APK for you.
-
-1. **Fork or clone** this repository.
-2. Open the **Actions** tab and enable workflows if GitHub asks.
-3. Choose **Build APK**, then tap **Run workflow**.
-4. When the run turns green, download **ZetaClient-debug** from *Artifacts*.
-5. Unzip it and install the APK. You may need to allow *install from unknown sources*.
-
-**Editing on mobile:** open the repo in Chrome, switch the URL from `github.com` to `github.dev`, and you get a full code editor in your browser.
+- **Protocol-level control.** Built on the CloudburstMC Bedrock protocol library for fast, typed packet encoding and decoding.
+- **Interceptable packet pipeline.** Handlers run before and after each packet is bound, and any handler can short-circuit a packet before it is forwarded.
+- **Modular design.** Every feature extends a common `Module` base class with declarative, typed settings (boolean, int, float, list), so adding a feature is a single self-contained file.
+- **Live-configurable.** Settings update at runtime from the overlay with no reconnect.
+- **Persistent configuration.** Module state and settings are serialized to JSON with `kotlinx.serialization` and restored on launch.
+- **Non-blocking networking.** Netty-based I/O keeps traffic flowing with minimal added latency.
+- **Native Microsoft / Xbox authentication** for upstream sessions.
+- **Compose-first UI.** Declarative, themeable, and responsive on small screens.
+- **Localization.** Built-in translation layer, currently English and Chinese.
+- **Crash handling.** A dedicated crash activity captures and surfaces unhandled errors.
 
 ---
 
-## 🧱 Tech Stack
+## Tech Stack
 
-- **Kotlin** and **Jetpack Compose** for the app and the UI
-- **CloudburstMC Bedrock protocol** with a MITM relay for packet handling
-- **Gradle** and **GitHub Actions** for building
+| Component | Technology |
+|---|---|
+| Language | Kotlin 2.1 |
+| UI | Jetpack Compose, Material 3 |
+| Networking | Netty, CloudburstMC Bedrock Protocol |
+| Serialization | kotlinx.serialization (JSON) |
+| Auth | Xbox Live / Microsoft account authentication |
+| Build | Gradle (Kotlin DSL), AGP 8.9 |
+| Target | Android 9+ (API 28), SDK 35, `arm64-v8a` and `armeabi-v7a` |
 
 ---
 
-## ⚠️ Disclaimer
+## Requirements
 
-ZetaClient is meant for use on **your own private servers** and for testing and learning. Using client modifications on public servers can get your account banned, and you are responsible for how you use it. This project is **not affiliated with Mojang Studios, Microsoft, or any official Minecraft team.**
+- Android **9.0** or newer
+- Minecraft: Bedrock Edition installed on the device
+- A Microsoft account that owns Minecraft
+- Permission to display over other apps, used for the overlay
 
 ---
 
-## 📜 License
+## Installation
 
-ZetaClient is licensed under the **GNU General Public License v3.0**. See the [LICENSE](LICENSE) file for the full text. If you share a modified build, you must also share its source code under the same license.
+1. Download the latest APK from the **[Releases](../../releases)** page.
+2. Allow installation from unknown sources if prompted.
+3. Install and launch ZetaClient, then sign in with your Microsoft account.
+4. Start a session and join through the relay.
+
+---
+
+## Project Structure
+
+```text
+app/src/main/java/.../client/
+├── activity/        Entry points and crash handler
+├── game/            Session, packet pipeline, module system
+│   ├── entity/      Local player and entity tracking
+│   ├── inventory/   Inventory state
+│   ├── module/      Feature modules
+│   └── world/       World and level state
+├── overlay/         Floating Compose overlay
+├── router/          Navigation and pages
+└── ui/              Themes and components
+```
+
+---
+
+## License
+
+ZetaClient is released under the **GNU General Public License v3.0**. See [`LICENSE`](LICENSE) for the full text. Redistributed builds must include their complete source under the same license.
+
+---
+
+## Disclaimer
+
+ZetaClient is not affiliated with, endorsed by, or associated with Mojang Studios or Microsoft. "Minecraft" is a trademark of Mojang Synergies AB. Use this software at your own risk, follow the rules of any server you play on, and understand that you are solely responsible for any resulting penalties or bans.
 
 ---
 
 <div align="center">
 
-### 💙 Credits
+### Credits
 
-ZetaClient is built on top of **[MuCuteClient](https://github.com/OpenMITM/MuCuteClient)**. Huge thanks to the MuCuteClient team for the open-source foundation.
+Built on top of **[MuCuteClient](https://github.com/OpenMITM/MuCuteClient)**. Thank you to the MuCuteClient team for the open-source foundation.
 
 </div>
